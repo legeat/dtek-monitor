@@ -211,6 +211,17 @@ async function deleteServiceMessages() {
   }
 }
 
+async function deleteOldMessage(message_id) {
+  // Never throws: the new message is already sent and must not be repeated
+  try {
+    const data = await requestMessenger("deleteMessage", { message_id })
+    if (!data.ok) throw Error(data.description)
+    console.log("🗑️ Old message deleted.")
+  } catch (error) {
+    console.error(`⚠️ Deleting old message failed: ${error.message}.`)
+  }
+}
+
 async function sendNotification({ text, outageText }) {
   if (!TELEGRAM_BOT_TOKEN) throw Error("❌ Missing telegram bot token.")
   if (!TELEGRAM_CHAT_ID) throw Error("❌ Missing telegram chat id.")
@@ -220,7 +231,9 @@ async function sendNotification({ text, outageText }) {
   const lastMessage = loadLastMessage() || {}
   const isOutageChanged = lastMessage.outageText !== outageText
   const isEdit = Boolean(lastMessage.message_id) && !isOutageChanged
-  const isReply = Boolean(lastMessage.message_id) && isOutageChanged
+  const oldMessageId = isEdit
+    ? undefined
+    : lastMessage.message_id || lastMessage.expired_message_id
 
   try {
     const data = await requestMessenger(
@@ -230,12 +243,6 @@ async function sendNotification({ text, outageText }) {
         parse_mode: "HTML",
         disable_notification: checkIsNight(),
         message_id: isEdit ? lastMessage.message_id : undefined,
-        reply_parameters: isReply
-          ? {
-              message_id: lastMessage.message_id,
-              allow_sending_without_reply: true,
-            }
-          : undefined,
       }
     )
 
@@ -247,7 +254,9 @@ async function sendNotification({ text, outageText }) {
 
     saveLastMessage({ ...data.result, outageText })
 
-    console.log("🟢 Notification sent.")
+    console.log(`🟢 Notification ${isEdit ? "updated" : "sent"}.`)
+
+    if (oldMessageId) await deleteOldMessage(oldMessageId)
     return
   } catch (error) {
     console.error(`❌ Sending notification failed: ${error.message}.`)

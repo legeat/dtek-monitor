@@ -15,7 +15,12 @@ export function loadLastMessage() {
       timeZone: "Europe/Kyiv",
     })
 
-    if (messageDay < today) return { outageText: lastMessage.outageText }
+    // A new day gets a new message, the old one is only kept to be deleted
+    if (messageDay < today)
+      return {
+        outageText: lastMessage.outageText,
+        expired_message_id: lastMessage.message_id,
+      }
   }
 
   return lastMessage
