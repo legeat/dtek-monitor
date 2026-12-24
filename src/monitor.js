@@ -158,7 +158,7 @@ function generateMessage(info, isOutage) {
 
   const title = isOutage
     ? "⚡️ <b>Відключення за адресою (поза графіком):</b>"
-    : "⚡️ <b>Відключення поза графіком завершено</b>"
+    : "⚡️ <b>Ремонтні роботи завершені</b>"
   const outageText = isOutage ? generateOutageText(info) : undefined
 
   const text = [
