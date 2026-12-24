@@ -116,10 +116,12 @@ function checkIsOutage(info) {
 function checkIsScheduled(info) {
   console.log("🌀 Checking whether power outage scheduled...")
 
-  const { sub_type } = info?.data?.[HOUSE] || {}
+  const reason = (info?.data?.[HOUSE]?.sub_type || "").toLowerCase()
+  const isUnplanned = reason.includes("авар") || reason.includes("екст")
+  // Skip only queue schedule outages, so planned works are reported too
   const isScheduled =
-    !sub_type.toLowerCase().includes("авар") &&
-    !sub_type.toLowerCase().includes("екст")
+    !isUnplanned &&
+    (reason.includes("згідно граф") || reason.includes("стабілізац"))
 
   isScheduled
     ? console.log("🗓️ Power outage scheduled!")
@@ -131,7 +133,7 @@ function checkIsScheduled(info) {
 function generateOutageText(info) {
   const { sub_type, start_date, end_date } = info?.data?.[HOUSE] || {}
 
-  const reason = capitalize(sub_type)
+  const reason = capitalize(sub_type || "причину не вказано")
   const begin = start_date.split(" ")[0]
   const end = end_date.split(" ")[0]
 
@@ -151,8 +153,8 @@ function generateMessage(info, isOutage) {
   const update = updateTimestamp?.split(" ").reverse().join(" ")
 
   const title = isOutage
-    ? "⚡️ <b>Зафіксовано позапланове відключення:</b>"
-    : "⚡️ <b>Позапланове відключення завершено</b>"
+    ? "⚡️ <b>Відключення за адресою (поза графіком):</b>"
+    : "⚡️ <b>Відключення поза графіком завершено</b>"
   const outageText = isOutage ? generateOutageText(info) : undefined
 
   const text = [
