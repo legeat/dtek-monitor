@@ -150,7 +150,11 @@ function generateMessage(info, isOutage) {
   console.log("🌀 Generating message...")
 
   const { updateTimestamp } = info || {}
-  const update = updateTimestamp?.split(" ").reverse().join(" ")
+  const [checkedDate, checkedTime] = getCurrentTime().split(" ")
+  const [updateTime, updateDate] = updateTimestamp?.split(" ") || []
+  // Show the date only when DTEK data is not from today
+  const update =
+    updateDate === checkedDate ? updateTime : `${updateDate} ${updateTime}`
 
   const title = isOutage
     ? "⚡️ <b>Відключення за адресою (поза графіком):</b>"
@@ -162,8 +166,8 @@ function generateMessage(info, isOutage) {
     TARGET ? `📍 ${ADDRESS}` : undefined,
     outageText,
     "",
-    `📢 <i>${update}</i>`,
-    `🤖 <i>${getCurrentTime()}</i>`,
+    updateTime ? `📢 <i>Дані ДТЕК: ${update}</i>` : undefined,
+    `🤖 <i>Перевірено: ${checkedTime}</i>`,
   ]
     .filter((line) => line !== undefined)
     .join("\n")
