@@ -8,6 +8,7 @@ export const {
   STREET,
   HOUSE,
   TARGET,
+  YASNO_GROUP,
 } = process.env
 
 export const ADDRESS = [CITY, STREET, HOUSE].filter(Boolean).join(", ")
@@ -32,6 +33,11 @@ export const SHUTDOWNS_PAGE =
 const ARTIFACTS_DIR = path.resolve("artifacts", TARGET ?? "")
 
 export const LAST_MESSAGE_FILE = path.join(ARTIFACTS_DIR, "last-message.json")
+export const EMERGENCY_FILE = path.join(ARTIFACTS_DIR, "emergency.json")
+
+// Kyiv city: region 25, DSO 902
+export const YASNO_URL =
+  "https://app.yasno.ua/api/blackout-service/public/shutdowns/regions/25/dsos/902/planned-outages"
 
 export const SERVICE_MESSAGES_LOOKUP_COUNT = 10
 
