@@ -33,6 +33,7 @@ export const SHUTDOWNS_PAGE =
 const ARTIFACTS_DIR = path.resolve("artifacts", TARGET ?? "")
 
 export const LAST_MESSAGE_FILE = path.join(ARTIFACTS_DIR, "last-message.json")
+export const SITE_FAILURES_FILE = path.join(ARTIFACTS_DIR, "site-failures.json")
 export const EMERGENCY_FILE = path.join(ARTIFACTS_DIR, "emergency.json")
 
 // Kyiv city: region 25, DSO 902
@@ -43,3 +44,8 @@ export const SERVICE_MESSAGES_LOOKUP_COUNT = 10
 
 export const RETRIES_MAX_COUNT = 5
 export const RETRIES_TIMEOUT = 5000
+
+// A failed run makes GitHub send an email. With a check every 15 minutes:
+// fail after about an hour without the DTEK site, then once a day.
+export const SITE_FAILURES_TO_ALERT = 4
+export const SITE_FAILURES_ALERT_PERIOD = 96

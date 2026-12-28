@@ -16,6 +16,9 @@ import {
   RETRIES_MAX_COUNT,
   RETRIES_TIMEOUT,
   SERVICE_MESSAGES_LOOKUP_COUNT,
+  SITE_FAILURES_ALERT_PERIOD,
+  SITE_FAILURES_FILE,
+  SITE_FAILURES_TO_ALERT,
 } from "./constants.js"
 
 import {
@@ -26,10 +29,12 @@ import {
   requestMessenger,
   saveLastMessage,
 } from "./helpers/index.js"
-import { capitalize } from "./utils.js"
+import { capitalize, loadJson, saveJson } from "./utils.js"
 
 let getInfoRetries = 0
 let sendNotificationRetries = 0
+
+class SiteUnavailableError extends Error {}
 
 async function getInfo() {
   console.log("🌀 Getting info...")
@@ -93,7 +98,9 @@ async function getInfo() {
     return await getInfo()
   }
 
-  throw Error(`❌ Getting info failed after ${RETRIES_MAX_COUNT} retries.`)
+  throw new SiteUnavailableError(
+    `❌ Getting info failed after ${RETRIES_MAX_COUNT} retries.`
+  )
 }
 
 function checkIsOutage(info) {
@@ -278,8 +285,28 @@ async function sendNotification({ text, outageText }) {
   )
 }
 
+function handleSiteUnavailable(error) {
+  const count = (loadJson(SITE_FAILURES_FILE)?.count || 0) + 1
+  saveJson(SITE_FAILURES_FILE, { count })
+
+  if (count % SITE_FAILURES_ALERT_PERIOD === SITE_FAILURES_TO_ALERT) throw error
+
+  console.log(
+    `::warning::DTEK site is unavailable, failed checks in a row: ${count}.`
+  )
+}
+
 async function run() {
-  const info = await getInfo()
+  let info
+  try {
+    info = await getInfo()
+  } catch (error) {
+    if (!(error instanceof SiteUnavailableError)) throw error
+    return handleSiteUnavailable(error)
+  }
+  if (loadJson(SITE_FAILURES_FILE)?.count)
+    saveJson(SITE_FAILURES_FILE, { count: 0 })
+
   const isOutage = checkIsOutage(info) && !checkIsScheduled(info)
 
   await updateChatTitle(isOutage)
