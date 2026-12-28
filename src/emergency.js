@@ -17,6 +17,7 @@ import { loadJson, saveJson } from "./utils.js"
 
 const FETCH_ATTEMPTS = 3
 const FETCH_TIMEOUT = 15000
+const TELEGRAM_ATTEMPTS = 6
 const RETRY_DELAY = 5000
 // Checks in a row without the emergency status needed to announce the end
 const CHECKS_TO_END = 2
@@ -69,9 +70,21 @@ function generateText(isEmergency) {
 }
 
 async function request(method, params) {
-  const data = await requestMessenger(method, params)
-  if (!data.ok) throw Error(data.description)
-  return data.result
+  for (let attempt = 1; ; attempt++) {
+    let data
+    try {
+      data = await requestMessenger(method, params)
+    } catch (error) {
+      // No answer from Telegram: network problems usually pass quickly
+      const reason = error.cause?.code ?? error.message
+      console.error(`❌ Telegram ${method} failed: ${reason}.`)
+      if (attempt >= TELEGRAM_ATTEMPTS) throw error
+      await wait(RETRY_DELAY)
+      continue
+    }
+    if (!data.ok) throw Error(data.description)
+    return data.result
+  }
 }
 
 const send = (isEmergency) =>
