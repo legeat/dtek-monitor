@@ -13,6 +13,7 @@ import {
   TARGET,
   ADDRESS,
   SHUTDOWNS_PAGE,
+  BLOCKED_PAGE_TIMEOUT,
   RETRIES_MAX_COUNT,
   RETRIES_TIMEOUT,
   SERVICE_MESSAGES_LOOKUP_COUNT,
@@ -74,10 +75,16 @@ async function getInfo() {
       waitUntil: "load",
     })
 
+    const isBlocked = pageResponse?.status() === 403
     const csrfTokenTag = await browserPage
-      .waitForSelector('meta[name="csrf-token"]', { state: "attached" })
+      .waitForSelector('meta[name="csrf-token"]', {
+        state: "attached",
+        timeout: isBlocked ? BLOCKED_PAGE_TIMEOUT : undefined,
+      })
       .catch(async (error) => {
         await logUnexpectedPage(browserPage, pageResponse)
+        if (isBlocked)
+          throw new SiteUnavailableError("DTEK site refused access (403)")
         throw error
       })
     const csrfToken = await csrfTokenTag.getAttribute("content")
@@ -116,6 +123,8 @@ async function getInfo() {
     return info
   } catch (error) {
     console.error(`❌ Getting info failed: ${error.message}.`)
+    // The site refused access: do not insist, wait for the next check
+    if (error instanceof SiteUnavailableError) throw error
   } finally {
     await browser.close()
   }

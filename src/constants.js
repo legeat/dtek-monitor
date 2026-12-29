@@ -44,6 +44,7 @@ export const SERVICE_MESSAGES_LOOKUP_COUNT = 10
 
 export const RETRIES_MAX_COUNT = 5
 export const RETRIES_TIMEOUT = 5000
+export const BLOCKED_PAGE_TIMEOUT = 10000
 
 // A failed run makes GitHub send an email. With a check every 15 minutes:
 // fail after about an hour without the DTEK site, then once a day.
