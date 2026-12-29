@@ -36,6 +36,33 @@ let sendNotificationRetries = 0
 
 class SiteUnavailableError extends Error {}
 
+// Shows what the site returned instead of the shutdowns page
+async function logUnexpectedPage(browserPage, response) {
+  try {
+    const html = await browserPage.content()
+    const text = await browserPage.evaluate(
+      () => document.body?.innerText || ""
+    )
+    const frames = browserPage
+      .frames()
+      .slice(1)
+      .map((frame) => frame.url().split("?")[0])
+
+    console.log(
+      `🔎 Unexpected page: ${JSON.stringify({
+        status: response?.status(),
+        title: await browserPage.title(),
+        htmlLength: html.length,
+        isIncapsula: /incapsula|imperva/i.test(html),
+        text: text.replace(/\s+/g, " ").trim().slice(0, 300),
+        frames,
+      })}`
+    )
+  } catch (error) {
+    console.log(`🔎 Unexpected page not readable: ${error.message}.`)
+  }
+}
+
 async function getInfo() {
   console.log("🌀 Getting info...")
 
@@ -43,14 +70,16 @@ async function getInfo() {
 
   try {
     const browserPage = await browser.newPage()
-    await browserPage.goto(SHUTDOWNS_PAGE, {
+    const pageResponse = await browserPage.goto(SHUTDOWNS_PAGE, {
       waitUntil: "load",
     })
 
-    const csrfTokenTag = await browserPage.waitForSelector(
-      'meta[name="csrf-token"]',
-      { state: "attached" }
-    )
+    const csrfTokenTag = await browserPage
+      .waitForSelector('meta[name="csrf-token"]', { state: "attached" })
+      .catch(async (error) => {
+        await logUnexpectedPage(browserPage, pageResponse)
+        throw error
+      })
     const csrfToken = await csrfTokenTag.getAttribute("content")
 
     const info = await browserPage.evaluate(
